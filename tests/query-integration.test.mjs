@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+const h2 = process.env.MIKU_TEST_H2_JAR;
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+const zip = path.resolve(`bundle/igapyon-miku-rdb-select-skills-${version}.zip`);
+test('bundled CLI performs typed query and reports complete and empty results', { skip: !h2 && 'Set MIKU_TEST_H2_JAR to the H2 JDBC JAR' }, (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'miku-rdb-skill-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync('npm', ['run', 'build:bundle:zip']);
+  const installRoot = path.join(root, 'install');
+  execFileSync('unzip', ['-q', zip, '-d', installRoot]);
+  const jar = path.join(installRoot, 'skills/igapyon-miku-rdb-select/runtime/miku-rdb-select-0.2.3.jar');
+  execFileSync('git', ['init', '-q', root]);
+  writeFileSync(path.join(root, '.gitignore'), 'workplace/\n');
+  const url = `jdbc:h2:file:${root}/db`;
+  execFileSync('java', ['-cp', h2, 'org.h2.tools.Shell', '-url', url, '-user', 'sa', '-password', '', '-sql', 'CREATE TABLE orders(id INT, customer INT); INSERT INTO orders VALUES (1, 42), (2, 99)']);
+  const config = path.join(root, 'config.json');
+  writeFileSync(config, JSON.stringify({ url, driverClass: 'org.h2.Driver', driverJar: h2, user: 'sa' }));
+  const run = (value) => {
+    const result = spawnSync('java', ['-jar', jar, 'query', '--project-root', root, '--config', config, '--input', '-'], { input: JSON.stringify({ sql: 'SELECT id FROM orders WHERE customer = ?', parameters: [{ type: 'INTEGER', value }] }), encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const paths = JSON.parse(result.stdout);
+    const status = JSON.parse(readFileSync(paths.status, 'utf8'));
+    const metadata = JSON.parse(readFileSync(paths.metadata, 'utf8'));
+    assert.equal(status.queryId, metadata.queryId);
+    assert.equal(status.resultComplete, true);
+    return { paths, status };
+  };
+  const first = run(42);
+  assert.equal(first.status.rowsEmitted, 1);
+  assert.equal(JSON.parse(readFileSync(first.paths.rows, 'utf8')).ID, 1);
+  const second = run(-1);
+  assert.equal(second.status.rowsEmitted, 0);
+  assert.notEqual(first.paths.input, second.paths.input);
+});

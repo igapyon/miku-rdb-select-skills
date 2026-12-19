@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Obtain H2 test driver
+        run: mvn --batch-mode --no-transfer-progress dependency:get -Dartifact=com.h2database:h2:2.2.220
+
+      - name: Build and test
+        env:
+          MIKU_TEST_H2_JAR: /home/runner/.m2/repository/com/h2database/h2/2.2.220/h2-2.2.220.jar
+        run: npm run build
