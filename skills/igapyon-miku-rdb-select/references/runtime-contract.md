@@ -1,0 +1,9 @@
+# Runtime contract
+
+Compatibility target is miku-rdb-select-java v0.2.3. The installed artifact is `runtime/miku-rdb-select-0.2.3.jar` relative to the skill directory. Check the actual file, Java and Git before running. The executable JAR requires an independently supplied JDBC driver. Upstream targets Java 8 bytecode and has tested Java 17. The bundled artifact was verified with Java 17 and an H2 JDBC driver.
+
+Invoke `java -jar <absolute-jar-path> query --project-root <project-root> --config <config-file> --input -` with one UTF-8 JSON request on stdin. Standard output gives a JSON object with absolute paths for `input`, `status` and, when present, `rows` and `metadata`. Output is under `workplace/YYYYMMDD/miku-rdb-query/` in the project root. The CLI allocates a fresh daily five-digit number using Asia/Tokyo and rejects output paths that are tracked or not ignored.
+
+Status fields include `schemaVersion`, `queryId`, `status`, `resultComplete`, `rowsEmitted` and `bytesEmitted`. Exit 0 means success; 2 rejected input, 3 row or byte limit, 4 timeout, 5 SQL error and 6 internal or file error. Failures before path allocation may have no status file. Check stdout and stderr without exposing sensitive data.
+
+The defaults are a JDBC query timeout of 180 seconds, 10,000 emitted rows and 64 MiB of UTF-8 JSONL including newlines. Driver timeout behavior varies. An exact row limit is complete only when the CLI finds no additional row. Result metadata has ordered columns and driver-reported labels, JDBC types, precision, scale and nullability. DECIMAL and NUMERIC values are strings. Unsupported types include LOBs, binary values and time-zone-aware columns. Oracle behavior remains unverified against an actual database. Plans and Resource Manager integration are not implemented in this version.
