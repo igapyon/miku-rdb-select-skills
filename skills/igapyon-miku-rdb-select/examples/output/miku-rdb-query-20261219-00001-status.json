@@ -1,1 +1,9 @@
-{"schemaVersion":1,"queryId":"miku-rdb-query-20261219-00001","status":"success","resultComplete":true,"rowsEmitted":2,"bytesEmitted":67}
+{
+  "schemaVersion" : 1,
+  "queryId" : "miku-rdb-query-20261219-00001",
+  "phase" : "complete",
+  "status" : "success",
+  "resultComplete" : true,
+  "rowsEmitted" : 2,
+  "bytesEmitted" : 67
+}

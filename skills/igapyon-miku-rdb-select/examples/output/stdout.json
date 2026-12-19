@@ -2,5 +2,7 @@
   "input": "/path/to/project/workplace/20261219/miku-rdb-query/miku-rdb-query-20261219-00001.json",
   "status": "/path/to/project/workplace/20261219/miku-rdb-query/miku-rdb-query-20261219-00001-status.json",
   "rows": "/path/to/project/workplace/20261219/miku-rdb-query/miku-rdb-query-20261219-00001-rows.jsonl",
-  "metadata": "/path/to/project/workplace/20261219/miku-rdb-query/miku-rdb-query-20261219-00001-metadata.json"
+  "metadata": "/path/to/project/workplace/20261219/miku-rdb-query/miku-rdb-query-20261219-00001-metadata.json",
+  "databaseMetadata": "/path/to/project/workplace/20261219/miku-rdb-query/miku-rdb-query-20261219-00001-database-metadata.json",
+  "connection": "/path/to/project/workplace/20261219/miku-rdb-query/miku-rdb-query-20261219-00001-connection.json"
 }

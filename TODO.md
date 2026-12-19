@@ -71,3 +71,59 @@ MCP と生成 `index.json` は初版の対象外です。
 初版の完了条件は最終項目の達成です。Oracle 実機での動作、タイムアウト時のドライバーごとの挙動、実行計画機能などは後続検証として扱います。上流ランタイムの改良が必要な場合は、Java 版で修正して新しいリリースを取り込みます。
 
 2026-12-19 の miku-soft 基本構成確認では、標準テンプレートのビルド、ZIP 検証、CI、Release ワークフローを採用しました。ZIP 展開後の JAR で H2 検索を検証済みです。Oracle 実機、タイムアウトなどの追加検証は引き続き未完了です。
+
+## 6. Java CLI v0.3.0 の取り込み（2026-12-19）
+
+- [x] [Java CLI v0.3.0 Release](https://github.com/igapyon/miku-rdb-select-java/releases/tag/v0.3.0) の実行用 JAR を取得し、SHA-256 `af390e9f2f3e63fa5fdfb31abac595c5254615abcaa1eaf5d14ac2e0652083d6` を GitHub Release の asset digest と照合する。
+- [x] Java 17 で `--version` が `0.3.0` を返し、拡張された `--help` を表示することを確認する。v0.3.0 のソース差分では query request/result contract に変更がない。
+- [x] `package.json`、実行例、runtime contract、integration test の JAR path を v0.3.0 に合わせ、配布用 runtime から v0.2.3 JAR を外す。
+- [ ] H2 integration test は v0.3.0 では未実施。既存の H2 検証は v0.2.3 に対する結果として扱う。
+
+## 7. Java CLI v0.3.1 と Skill 0.3.1 の取り込み（2026-12-19）
+
+- [x] Java CLI v0.3.1 Release JAR の SHA-256 `0f303f0f00b8f6786488c2c5db68070a8777ae5a323152bcec5dcb663e579c02` を asset digest と照合し、Java 17 で `--version` と `--help` を確認する。
+- [x] 任意の `id`、`displayName`、`description` と、設定時の `-connection.json` / stdout `connection` path を skill の手順・解釈に反映する。ファイルに URL や認証情報が含まれないことを上流仕様と照合する。
+- [x] package.json と README の Skill version を 0.3.1 にし、runtime JAR、runtime references、integration test path を CLI v0.3.1 に合わせる。
+- [x] H2 / Oracle 接続例に optional metadata を追加し、v0.3.1 で架空データの H2 出力例を再生成する。stdout の connection path と -connection.json を含める。
+- [ ] v0.3.1 の H2 integration test は未実施。
+
+## 8. Java CLI と Skill package を v0.4.2 に更新（2026-12-19）
+
+- [x] Java CLI v0.4.2 Release JAR の SHA-256 `2105afe8b95496c46a44b1886c4cd263644ee8acba8019860478ed059c1c9ef8` を asset digest と照合し、Java 17 で `--version` と `--help` を確認する。
+- [x] Skill package、runtime path、request/status/database metadata の契約、出力解釈と examples を v0.4.2 に合わせる。
+- [x] H2 2.2.220 の統合テスト suite を実行し、架空データの focused example query で出力例を生成する。自己レビュー改善の実施記録は第9節を参照。
+
+## 9. v0.4.2 自己レビュー改善計画（担当 Luna）
+
+目的は、同梱 CLI v0.4.2 の新機能をエージェントが正しく使い、実行結果の根拠を誤解しない状態にすることです。互換性基準は [上流 v0.4.2 README](https://github.com/igapyon/miku-rdb-select-java/blob/v0.4.2/README.md)。既存の未コミット変更を引き継ぎ、package と JAR の版は 0.4.2 とします。以下のパスは project root または `skills/igapyon-miku-rdb-select/` からの相対パスです。
+
+### R01. 出力例の整合（優先度 高）
+
+- [x] `examples/miku-rdb-query-20261219-00001.json` と保存済み入力 JSON の不一致を解消する。架空 H2 DB に `orders(order_id INTEGER, status VARCHAR(20), customer_id INTEGER)` と三件の架空注文を作成し、H2 2.2.220 と同梱 JAR で入力例を実行する。
+- [x] stdout が返す全ファイルを同じ実行から取得し、入力、status、rows、result metadata、database metadata、connection、stdout の例を更新する。公開用の project root と queryId を全ファイルで統一し、実在接続情報を含めない。`examples/README.md` に opt-in と置換内容を説明する。
+- 完了条件: 入力例と保存済み入力の JSON が同値、stdout の各パスの basename とファイルが一致、queryId 一致、2行、status success / resultComplete true / phase complete、bytesEmitted が JSONL の実バイト数と一致、result metadata schemaVersion 2、database metadata schemaVersion 1 で両列 matched。connection の値は架空の表示情報のみ。上記の検査を `tests/query-integration.test.mjs` で実装し、4件すべて成功。
+
+### R02. status 診断の活用（優先度 中）
+
+- [x] `references/result-interpretation.md` に phase、diagnosticCode、sqlState、vendorCode の読み方と MKR01–03 の意味を記載する。ドライバー固有値の意味は推測しない。
+- [x] phase complete でも row_limit / byte_limit なら部分結果であることを明記する。status と終了コードを優先し、診断からサーバー側の停止を断定しない。`references/examples.md` に架空の metadata 段階エラーと fetch timeout の解釈例を追加する。
+- 完了条件: エラー箇所、確認済み行数、結果の完全性、診断コードを必要に応じて説明でき、診断を根拠とする自動再試行や権限拡張につながらない。
+
+### R03. metadata の判断手順（優先度 中）
+
+- [x] `references/result-interpretation.md` に result metadata schemaVersion 2 と database metadata schemaVersion 1 の対応を記載する。sourceStatus の各意味、未取得値 null と結果行の SQL NULL の違い、matched 以外から物理カラムを推測しないことを記載する。
+- [x] `references/query-workflow.md` と `references/progressive-exploration.md` に、必要な場合だけ metadata.database を有効化する判断手順を追加する。Oracle の remarksReporting の時間影響と、metadata を untrusted data として扱うことも記載する。
+- 完了条件: metadata の有無や sourceStatus から検索完了を判定せず、必要な場合だけ取得・参照する。発見したテーブル名をそのまま追加 SQL や権限変更の根拠にしない。
+
+### R04. 契約の一貫性（優先度 低）
+
+- [x] `references/runtime-contract.md` の stdout 一覧に databaseMetadata と connection、status 一覧に phase / diagnosticCode / sqlState / vendorCode を追記する。任意項目の出現条件と失敗時の扱いを上流 v0.4.2 に合わせ、README と examples の説明も照合する。
+- 完了条件: 上流 README と同梱資料の間に入出力契約の矛盾がなく、古い版番号の記載は履歴として識別できる。
+
+### R05. 統合確認と引き継ぎ（R01–R04 の後）
+
+- [x] `tests/query-integration.test.mjs` で通常検索と0件、metadata opt-in / opt-out、connection sidecar、status phase、metadata schemaVersion と列対応、保存入力一致、SQL エラー診断、出力例の整合を確認する。
+- [x] `MIKU_TEST_H2_JAR=/Users/igapyon/.m2/repository/com/h2database/h2/2.2.220/h2-2.2.220.jar npm test` を実行し、4件成功、失敗・skip なし。`npm run build:bundle:zip`、release ZIP verifier、`git diff --check` が成功し、ZIP に examples、references、v0.4.2 JAR が含まれることを確認する。
+- [x] Java 17.0.21、Node.js 26.12.1、H2 2.2.220 で検証。Oracle 実機と Oracle 固有の metadata 速度は未検証。README と第8節の H2 検証表記を実績に合わせる。変更は未 commit・未 push。
+
+完了条件は R01–R05 の達成と、Luna が変更ファイル一覧、テスト結果、残課題を報告できることです。

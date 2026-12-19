@@ -2,5 +2,8 @@
   "url": "jdbc:h2:file:/path/to/example-db",
   "driverClass": "org.h2.Driver",
   "driverJar": "/path/to/h2-2.2.220.jar",
-  "user": "sa"
+  "user": "sa",
+  "id": "h2-example",
+  "displayName": "Local H2 example",
+  "description": "Fictional orders used by the skill example."
 }
