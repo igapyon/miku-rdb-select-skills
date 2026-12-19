@@ -36,8 +36,16 @@ jobs:
         with:
           node-version: 24
 
+      - name: Cache H2 test driver
+        id: h2-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/com/h2database/h2/2.2.220/h2-2.2.220.jar
+          key: h2-2.2.220-gcs-v1
+
       - name: Obtain H2 test driver
-        run: mvn --batch-mode --no-transfer-progress dependency:get -Dartifact=com.h2database:h2:2.2.220
+        if: steps.h2-cache.outputs.cache-hit != 'true'
+        run: mvn --settings .github/maven-settings.xml --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.7.0:get -Dartifact=com.h2database:h2:2.2.220 -Dtransitive=false
 
       - name: Build release bundle
         # npm test verifies every CLI artifact declared in package.json from
