@@ -1,1 +1,8 @@
-{"schemaVersion":1,"queryId":"miku-rdb-query-20261219-00001","columns":[{"index":1,"label":"orderId","jdbcType":4,"typeName":"INTEGER","precision":32,"scale":0,"nullable":"yes"},{"index":2,"label":"status","jdbcType":12,"typeName":"CHARACTER VARYING","precision":20,"scale":0,"nullable":"yes"}]}
+{
+  "schemaVersion": 2,
+  "queryId": "miku-rdb-query-20261219-00001",
+  "columns": [
+    {"index":1,"columnLabel":"orderId","columnName":"ORDER_ID","catalogName":"DB","schemaName":"PUBLIC","tableName":"ORDERS","columnType":4,"columnTypeName":"INTEGER","precision":32,"scale":0,"nullable":"yes"},
+    {"index":2,"columnLabel":"status","columnName":"STATUS","catalogName":"DB","schemaName":"PUBLIC","tableName":"ORDERS","columnType":12,"columnTypeName":"CHARACTER VARYING","precision":20,"scale":0,"nullable":"yes"}
+  ]
+}

@@ -2,5 +2,8 @@
   "sql": "SELECT order_id AS \"orderId\", status AS \"status\" FROM orders WHERE customer_id = ? ORDER BY order_id FETCH FIRST 10 ROWS ONLY",
   "parameters": [
     {"type": "INTEGER", "value": 42}
-  ]
+  ],
+  "metadata": {
+    "database": true
+  }
 }
