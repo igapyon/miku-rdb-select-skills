@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoName = "miku-rdb-select-skills";
 const skillName = "igapyon-miku-rdb-select";
-const requiredFiles = ["SKILL.md", "references/runtime-contract.md", "references/query-workflow.md", "references/result-interpretation.md", "references/examples.md"];
+const requiredFiles = ["SKILL.md", "references/runtime-contract.md", "references/query-workflow.md", "references/result-interpretation.md", "references/examples.md", "references/progressive-exploration.md", "examples/README.md", "examples/miku-rdb-select-config-oracle-example.json", "examples/miku-rdb-select-config-h2-example.json", "examples/miku-rdb-query-20261219-00001.json", "examples/output/stdout.json", "examples/output/miku-rdb-query-20261219-00001.json", "examples/output/miku-rdb-query-20261219-00001-rows.jsonl", "examples/output/miku-rdb-query-20261219-00001-status.json", "examples/output/miku-rdb-query-20261219-00001-metadata.json"];
 const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 
 try {

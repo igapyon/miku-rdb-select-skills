@@ -2,7 +2,7 @@
 
 **igapyon-miku-rdb-select** is an Agent Skill for exploring relational databases with [miku-rdb-select-java](https://github.com/igapyon/miku-rdb-select-java). It guides an agent from a question to a focused SELECT and explains how to report the limits of the evidence.
 
-**Status: initial implementation.** Skill version 0.2.3 bundles [Java CLI v0.2.3](https://github.com/igapyon/miku-rdb-select-java/releases/tag/v0.2.3). The bundled CLI has been tested with Java 17 and H2. See [TODO.md](TODO.md) for remaining verification.
+**Status: initial implementation.** Skill version 0.2.4 bundles [Java CLI v0.2.3](https://github.com/igapyon/miku-rdb-select-java/releases/tag/v0.2.3). The bundled CLI has been tested with Java 17 and H2. See [TODO.md](TODO.md) for remaining verification.
 
 ## Example investigation
 
@@ -22,10 +22,10 @@ For Oracle, the JSON request contains the SQL and its typed bind value.
 java -jar /path/to/installed/igapyon-miku-rdb-select/runtime/miku-rdb-select-0.2.3.jar query \
   --project-root /path/to/project \
   --config /path/to/local-config.json \
-  --input - < request.json
+  --input - < /path/to/project/workplace/20261219/requests/miku-rdb-query-20261219-00001.json
 ```
 
-The JDBC driver and connection configuration are supplied separately. Keep both the request file and the connection configuration outside Git tracking.
+The JDBC driver and connection configuration are supplied separately. See the [example artifacts](skills/igapyon-miku-rdb-select/examples/README.md) and [progressive database exploration guide](skills/igapyon-miku-rdb-select/references/progressive-exploration.md). Keep both the request file and the connection configuration outside Git tracking.
 
 ## Read the outcome first
 

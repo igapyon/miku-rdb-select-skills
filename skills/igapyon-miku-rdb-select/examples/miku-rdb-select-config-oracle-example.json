@@ -1,0 +1,7 @@
+{
+  "url": "jdbc:oracle:thin:@//db.example.invalid:1521/EXAMPLE",
+  "driverClass": "oracle.jdbc.OracleDriver",
+  "driverJar": "/path/to/ojdbc.jar",
+  "user": "example_reader",
+  "passwordEnv": "MIKU_RDB_PASSWORD"
+}

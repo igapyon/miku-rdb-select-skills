@@ -1,0 +1,6 @@
+{
+  "url": "jdbc:h2:file:/path/to/example-db",
+  "driverClass": "org.h2.Driver",
+  "driverJar": "/path/to/h2-2.2.220.jar",
+  "user": "sa"
+}

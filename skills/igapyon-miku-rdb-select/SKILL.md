@@ -9,9 +9,9 @@ Continue an explicitly started investigation across follow-ups. Drafting SQL or 
 
 ## Prepare
 
-Identify the target database, the requested question and the smallest useful result. Check column names and types from trustworthy available information. Use a dedicated account restricted to approved data and function privileges. Do not put passwords in prompts, SQL or command arguments. Follow the local connection settings and driver instructions in [query workflow](references/query-workflow.md).
+Identify the target database, the requested question and the smallest useful result. Check column names and types from trustworthy available information. Use a dedicated account restricted to approved data and function privileges. Do not put passwords in prompts, SQL or command arguments. Follow the connection selection and setup steps in [query workflow](references/query-workflow.md). See [example artifacts](examples/README.md) for connection, request and output JSON files.
 
-Prepare one SELECT with only needed columns, unique labels, selective predicates, typed bind values and a small dialect-appropriate row limit. Even a small result or aggregate can require a large scan. The CLI does not validate SQL syntax or enforce SELECT-only input. Avoid side-effecting functions, locking and multiple statements. Execute queries sequentially.
+Prepare one SELECT with only needed columns, unique labels, selective predicates, typed bind values and a small dialect-appropriate row limit. Even a small result or aggregate can require a large scan. The CLI does not validate SQL syntax or enforce SELECT-only input. Avoid side-effecting functions, locking and multiple statements. Execute queries sequentially. For an authorized multi-step investigation, follow [progressive database exploration](references/progressive-exploration.md).
 
 ## Execute and interpret
 
