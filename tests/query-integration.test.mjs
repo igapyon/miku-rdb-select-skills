@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { validateCurrentExample } from '../scripts/verify-release-zip.mjs';
 
 const h2 = process.env.MIKU_TEST_H2_JAR;
 const { version, skillRuntimeArtifacts } = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -68,17 +69,23 @@ test('bundled CLI preserves query, metadata, connection and diagnostic contracts
   assert.equal(typeof failedStatus.vendorCode, 'number');
 });
 
-test('saved example artifacts describe the same successful v0.4.2 run', () => {
+test('saved example artifacts describe the same successful current run', () => {
+  validateCurrentExample(path.resolve('skills/igapyon-miku-rdb-select'), version);
   const exampleRoot = path.resolve('skills/igapyon-miku-rdb-select/examples');
+  const current = JSON.parse(readFileSync(path.join(exampleRoot, 'current-run.json'), 'utf8'));
+  assert.equal(current.runtimeVersion, JSON.parse(readFileSync('package.json', 'utf8')).version);
+  const requestName = current.request;
+  const runId = path.basename(requestName, '.json');
+  const stdoutName = current.stdout;
   const outputRoot = path.join(exampleRoot, 'output');
-  const input = JSON.parse(readFileSync(path.join(exampleRoot, 'miku-rdb-query-20261219-00001.json'), 'utf8'));
-  const savedInput = JSON.parse(readFileSync(path.join(outputRoot, 'miku-rdb-query-20261219-00001.json'), 'utf8'));
+  const input = JSON.parse(readFileSync(path.join(exampleRoot, requestName), 'utf8'));
+  const savedInput = JSON.parse(readFileSync(path.join(outputRoot, `${runId}.json`), 'utf8'));
   assert.deepEqual(savedInput, input);
-  const status = JSON.parse(readFileSync(path.join(outputRoot, 'miku-rdb-query-20261219-00001-status.json'), 'utf8'));
-  const resultMetadata = JSON.parse(readFileSync(path.join(outputRoot, 'miku-rdb-query-20261219-00001-metadata.json'), 'utf8'));
-  const databaseMetadata = JSON.parse(readFileSync(path.join(outputRoot, 'miku-rdb-query-20261219-00001-database-metadata.json'), 'utf8'));
-  const rows = readFileSync(path.join(outputRoot, 'miku-rdb-query-20261219-00001-rows.jsonl'), 'utf8');
-  const stdout = JSON.parse(readFileSync(path.join(outputRoot, 'stdout.json'), 'utf8'));
+  const status = JSON.parse(readFileSync(path.join(outputRoot, `${runId}-status.json`), 'utf8'));
+  const resultMetadata = JSON.parse(readFileSync(path.join(outputRoot, `${runId}-metadata.json`), 'utf8'));
+  const databaseMetadata = JSON.parse(readFileSync(path.join(outputRoot, `${runId}-database-metadata.json`), 'utf8'));
+  const rows = readFileSync(path.join(outputRoot, `${runId}-rows.jsonl`), 'utf8');
+  const stdout = JSON.parse(readFileSync(path.join(exampleRoot, stdoutName), 'utf8'));
   assert.equal(status.queryId, resultMetadata.queryId);
   assert.equal(status.queryId, databaseMetadata.queryId);
   assert.equal(status.status, 'success');
@@ -101,4 +108,62 @@ test('saved example artifacts describe the same successful v0.4.2 run', () => {
     assert.ok(existsSync(path.join(outputRoot, fileName)), `${key} output is missing`);
     assert.ok(fileName.includes(status.queryId), `${key} output has a different run identity`);
   }
+});
+
+test('packaged H2 SQL and templates reproduce the saved example without modifying it', { skip: !h2 && 'Set MIKU_TEST_H2_JAR to the H2 JDBC JAR' }, (t) => {
+  const exampleRoot = path.resolve('skills/igapyon-miku-rdb-select/examples');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'miku-rdb-example-repro-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync('npm', ['run', 'build:bundle:zip']);
+  const install = path.join(root, 'install');
+  execFileSync('unzip', ['-q', zip, '-d', install]);
+  const packagedExamples = path.join(install, 'skills/igapyon-miku-rdb-select/examples');
+  const current = JSON.parse(readFileSync(path.join(packagedExamples, 'current-run.json'), 'utf8'));
+  const runId = path.basename(current.request, '.json');
+  execFileSync('git', ['init', '-q', root]);
+  writeFileSync(path.join(root, '.gitignore'), 'workplace/\n');
+  const url = `jdbc:h2:file:${root}/example-db`;
+  execFileSync('java', ['-cp', h2, 'org.h2.tools.RunScript', '-url', url, '-user', 'sa', '-password', '', '-script', path.join(packagedExamples, 'h2-orders.sql')]);
+  const template = JSON.parse(readFileSync(path.join(packagedExamples, 'miku-rdb-select-config-h2-example.json'), 'utf8'));
+  const config = path.join(root, 'h2-config.json');
+  writeFileSync(config, JSON.stringify({ ...template, url, driverJar: h2 }));
+  const jar = path.join(install, 'skills/igapyon-miku-rdb-select', skillRuntimeArtifacts[0]);
+  const requestPath = path.join(packagedExamples, current.request);
+  const before = readFileSync(requestPath, 'utf8');
+  const result = spawnSync('java', ['-jar', jar, 'query', '--project-root', root, '--config', config, '--input', requestPath], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const actualPaths = JSON.parse(result.stdout);
+  assert.deepEqual(JSON.parse(readFileSync(actualPaths.input, 'utf8')), JSON.parse(before));
+  const expectedStdout = JSON.parse(readFileSync(path.join(packagedExamples, current.stdout), 'utf8'));
+  const basenamePaths = Object.fromEntries(Object.entries(actualPaths).map(([key, value]) => [key, path.basename(value)]));
+  assert.deepEqual(Object.keys(basenamePaths).sort(), Object.keys(expectedStdout).sort());
+  const savedOutput = path.join(packagedExamples, 'output');
+  const actualRows = readFileSync(actualPaths.rows, 'utf8');
+  const savedRows = readFileSync(path.join(savedOutput, `${runId}-rows.jsonl`), 'utf8');
+  assert.equal(actualRows, savedRows);
+  const actualStatus = JSON.parse(readFileSync(actualPaths.status, 'utf8'));
+  const savedStatus = JSON.parse(readFileSync(path.join(savedOutput, `${runId}-status.json`), 'utf8'));
+  assert.equal(actualStatus.status, 'success');
+  assert.equal(actualStatus.phase, 'complete');
+  assert.equal(actualStatus.resultComplete, true);
+  assert.equal(actualStatus.rowsEmitted, savedStatus.rowsEmitted);
+  assert.equal(actualStatus.bytesEmitted, Buffer.byteLength(actualRows));
+  assert.deepEqual({ ...actualStatus, queryId: null }, { ...savedStatus, queryId: null });
+  const actualId = actualStatus.queryId;
+  const date = actualId.match(/^miku-rdb-query-(\d{8})-\d{5}$/)?.[1];
+  assert.ok(date);
+  for (const [key, savedPath] of Object.entries(expectedStdout)) {
+    const expected = savedPath.replace('/path/to/project', realpathSync(root)).replaceAll(runId, actualId).replace(`/workplace/${runId.slice(15, 23)}/`, `/workplace/${date}/`);
+    assert.equal(actualPaths[key], expected);
+  }
+  const actualMetadata = JSON.parse(readFileSync(actualPaths.metadata, 'utf8'));
+  assert.equal(actualMetadata.queryId, actualId);
+  const savedMetadata = JSON.parse(readFileSync(path.join(savedOutput, `${runId}-metadata.json`), 'utf8'));
+  assert.deepEqual({ ...actualMetadata, queryId: null }, { ...savedMetadata, queryId: null });
+  const actualDbMetadata = JSON.parse(readFileSync(actualPaths.databaseMetadata, 'utf8'));
+  assert.equal(actualDbMetadata.queryId, actualId);
+  const savedDbMetadata = JSON.parse(readFileSync(path.join(savedOutput, `${runId}-database-metadata.json`), 'utf8'));
+  assert.deepEqual({ ...actualDbMetadata, queryId: null }, { ...savedDbMetadata, queryId: null });
+  assert.deepEqual(JSON.parse(readFileSync(actualPaths.connection, 'utf8')), JSON.parse(readFileSync(path.join(savedOutput, `${runId}-connection.json`), 'utf8')));
+  assert.equal(readFileSync(requestPath, 'utf8'), before);
 });
