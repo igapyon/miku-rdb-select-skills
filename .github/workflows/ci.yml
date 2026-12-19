@@ -31,6 +31,8 @@ jobs:
           node-version: ${{ matrix.node-version }}
 
       - name: Obtain H2 test driver
+        env:
+          MAVEN_OPTS: "-Djava.net.preferIPv4Stack=true"
         run: mvn --batch-mode --no-transfer-progress dependency:get -Dartifact=com.h2database:h2:2.2.220
 
       - name: Build and test

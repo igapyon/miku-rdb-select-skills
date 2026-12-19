@@ -2,7 +2,7 @@
 
 **igapyon-miku-rdb-select** is an Agent Skill for exploring relational databases with [miku-rdb-select-java](https://github.com/igapyon/miku-rdb-select-java). It guides an agent from a question to a focused SELECT and explains how to report the limits of the evidence.
 
-**Status: initial implementation.** Skill version 0.2.4 bundles [Java CLI v0.2.3](https://github.com/igapyon/miku-rdb-select-java/releases/tag/v0.2.3). The bundled CLI has been tested with Java 17 and H2. See [TODO.md](TODO.md) for remaining verification.
+**Status: initial implementation.** Skill version 0.2.5 bundles [Java CLI v0.2.3](https://github.com/igapyon/miku-rdb-select-java/releases/tag/v0.2.3). The bundled CLI has been tested with Java 17 and H2. See [TODO.md](TODO.md) for remaining verification.
 
 ## Example investigation
 
