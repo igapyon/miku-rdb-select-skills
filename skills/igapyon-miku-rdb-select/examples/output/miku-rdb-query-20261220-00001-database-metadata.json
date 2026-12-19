@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "queryId": "miku-rdb-query-20261220-00001",
+  "columns": [
+    {"resultColumnIndex":1,"tableCatalog":"EXAMPLE-DB","tableSchema":"PUBLIC","tableName":"ORDERS","columnName":"ORDER_ID","dataType":4,"typeName":"INTEGER","columnSize":32,"decimalDigits":0,"nullable":"yes","remarks":null,"columnDef":null,"ordinalPosition":1,"isAutoIncrement":"NO","isGeneratedColumn":"NO","sourceStatus":"matched"},
+    {"resultColumnIndex":2,"tableCatalog":"EXAMPLE-DB","tableSchema":"PUBLIC","tableName":"ORDERS","columnName":"STATUS","dataType":12,"typeName":"CHARACTER VARYING","columnSize":20,"decimalDigits":0,"nullable":"yes","remarks":null,"columnDef":null,"ordinalPosition":2,"isAutoIncrement":"NO","isGeneratedColumn":"NO","sourceStatus":"matched"}
+  ]
+}

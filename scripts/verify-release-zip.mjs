@@ -10,13 +10,17 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const repoName = "miku-rdb-select-skills";
 const skillName = "igapyon-miku-rdb-select";
 const requiredFiles = ["SKILL.md", "references/runtime-contract.md", "references/query-workflow.md", "references/result-interpretation.md", "references/examples.md", "references/progressive-exploration.md", "examples/README.md", "examples/miku-rdb-select-config-oracle-example.json", "examples/miku-rdb-select-config-h2-example.json", "examples/miku-rdb-query-20261219-00001.json", "examples/output/stdout.json", "examples/output/miku-rdb-query-20261219-00001.json", "examples/output/miku-rdb-query-20261219-00001-rows.jsonl", "examples/output/miku-rdb-query-20261219-00001-status.json", "examples/output/miku-rdb-query-20261219-00001-metadata.json", "examples/output/miku-rdb-query-20261219-00001-database-metadata.json", "examples/output/miku-rdb-query-20261219-00001-connection.json"];
+requiredFiles.push("examples/h2-orders.sql");
 const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+requiredFiles.push("examples/current-run.json");
 
-try {
-  main();
-} catch (error) {
-  process.stderr.write(`[verify-release-zip] ${error.message}\n`);
-  process.exitCode = 1;
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write(`[verify-release-zip] ${error.message}\n`);
+    process.exitCode = 1;
+  }
 }
 
 function main() {
@@ -54,6 +58,7 @@ function main() {
         throw new Error(`required file was not extracted from release ZIP: skills/${skillName}/${required}`);
       }
     }
+    validateCurrentExample(skillRoot, packageJson.version);
 
     for (const relative of artifacts) {
       const artifact = path.join(skillRoot, relative);
@@ -64,13 +69,28 @@ function main() {
       const command = isJar ? "java" : process.execPath;
       const args = isJar ? ["-jar", artifact, "--version"] : [artifact, "--version"];
       try {
-        execFileSync(command, args, {
+        const versionOutput = execFileSync(command, args, {
           cwd: extractionRoot,
           encoding: "utf8",
           timeout: 30000
         });
+        if (isJar && versionOutput.trim() !== packageJson.version) {
+          throw new Error(`--version returned ${JSON.stringify(versionOutput.trim())}; expected ${packageJson.version}`);
+        }
       } catch (error) {
         throw new Error(`required CLI failed its --version check from the staged ZIP: ${relative}`, { cause: error });
+      }
+      if (isJar) {
+        try {
+          const helpOutput = execFileSync(command, ["-jar", artifact, "--help"], {
+            cwd: extractionRoot, encoding: "utf8", timeout: 30000
+          });
+          for (const term of ["query", "--project-root", "--config", "--input", "--version"]) {
+            if (!helpOutput.includes(term)) throw new Error(`--help is missing ${term}`);
+          }
+        } catch (error) {
+          throw new Error(`required CLI failed its --help contract from the staged ZIP: ${relative}`, { cause: error });
+        }
       }
     }
   } finally {
@@ -78,6 +98,49 @@ function main() {
   }
 
   process.stdout.write(`[verify-release-zip] verified ${path.basename(zipPath)} with Node.js ${process.versions.node}\n`);
+}
+
+export function validateCurrentExample(skillRoot, expectedVersion) {
+  const examplesRoot = path.join(skillRoot, "examples");
+  const definition = JSON.parse(fs.readFileSync(path.join(examplesRoot, "current-run.json"), "utf8"));
+  if (definition.runtimeVersion !== expectedVersion) throw new Error("current example runtime version does not match package version");
+  if (typeof definition.request !== "string" || path.basename(definition.request) !== definition.request || !definition.request.endsWith(".json")) {
+    throw new Error("current example request must be a JSON filename");
+  }
+  if (typeof definition.stdout !== "string" || !definition.stdout.startsWith("output/") || definition.stdout.includes("..")) {
+    throw new Error("current example stdout must be under examples/output");
+  }
+  const stdoutFile = path.join(examplesRoot, definition.stdout);
+  const stdout = JSON.parse(fs.readFileSync(stdoutFile, "utf8"));
+  const keys = ["input", "status", "rows", "metadata", "databaseMetadata", "connection"];
+  if (Object.keys(stdout).sort().join(",") !== [...keys].sort().join(",")) throw new Error("current example stdout has an unexpected artifact set");
+  const inputId = path.basename(stdout.input, ".json");
+  if (definition.request !== `${inputId}.json` || !/^miku-rdb-query-\d{8}-\d{5}$/.test(inputId)) throw new Error("current example request and stdout run ID do not match");
+  const outputRoot = path.join(examplesRoot, "output");
+  const artifacts = Object.fromEntries(keys.map((key) => {
+    const value = stdout[key];
+    if (typeof value !== "string") throw new Error(`current example stdout path is missing: ${key}`);
+    const suffixes = { input: ".json", status: "-status.json", rows: "-rows.jsonl", metadata: "-metadata.json", databaseMetadata: "-database-metadata.json", connection: "-connection.json" };
+    const filename = `${inputId}${suffixes[key]}`;
+    const date = inputId.slice(15, 23);
+    if (value !== `/path/to/project/workplace/${date}/miku-rdb-query/${filename}`) throw new Error(`invalid current example stdout path: ${key}`);
+    const file = path.join(outputRoot, filename);
+    if (!fs.existsSync(file)) throw new Error(`current example artifact is missing: ${filename}`);
+    return [key, file];
+  }));
+  const savedRequest = JSON.parse(fs.readFileSync(path.join(examplesRoot, definition.request), "utf8"));
+  const requestArtifact = JSON.parse(fs.readFileSync(artifacts.input, "utf8"));
+  if (JSON.stringify(savedRequest) !== JSON.stringify(requestArtifact)) throw new Error("current example saved request differs from declared request");
+  const status = JSON.parse(fs.readFileSync(artifacts.status, "utf8"));
+  const metadata = JSON.parse(fs.readFileSync(artifacts.metadata, "utf8"));
+  const databaseMetadata = JSON.parse(fs.readFileSync(artifacts.databaseMetadata, "utf8"));
+  const connection = JSON.parse(fs.readFileSync(artifacts.connection, "utf8"));
+  const rows = fs.readFileSync(artifacts.rows, "utf8").trimEnd().split(/\r?\n/).filter(Boolean);
+  rows.forEach((row) => JSON.parse(row));
+  for (const item of [status, metadata, databaseMetadata]) if (item.queryId !== inputId) throw new Error("current example artifacts have inconsistent query IDs");
+  if (status.schemaVersion !== 1 || status.phase !== "complete" || status.status !== "success" || status.resultComplete !== true || status.rowsEmitted !== rows.length) throw new Error("current example status does not describe complete rows");
+  if (status.bytesEmitted !== fs.statSync(artifacts.rows).size || metadata.schemaVersion !== 2 || databaseMetadata.schemaVersion !== 1 || !Array.isArray(metadata.columns) || !Array.isArray(databaseMetadata.columns) || !connection.id) throw new Error("current example metadata or row byte count is inconsistent");
+  if (JSON.stringify(metadata.columns.map((column) => column.index)) !== JSON.stringify(databaseMetadata.columns.map((column) => column.resultColumnIndex))) throw new Error("current example metadata columns do not match");
 }
 
 function validateArtifactDeclarations() {
@@ -90,6 +153,9 @@ function validateArtifactDeclarations() {
         relative.includes("\\") || relative.split("/").some((part) => !part || part === "." || part === "..") ||
         !/\.(?:mjs|jar)$/.test(relative)) {
       throw new Error(`invalid required CLI artifact path in package.json: ${relative}`);
+    }
+    if (relative.endsWith(".jar") && path.basename(relative) !== `miku-rdb-select-${packageJson.version}.jar`) {
+      throw new Error(`runtime JAR filename does not match package version ${packageJson.version}: ${relative}`);
     }
   }
   return packageJson.skillRuntimeArtifacts;

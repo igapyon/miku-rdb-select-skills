@@ -2,13 +2,15 @@
 
 **igapyon-miku-rdb-select** is an Agent Skill for exploring relational databases with [miku-rdb-select-java](https://github.com/igapyon/miku-rdb-select-java). It guides an agent through read-only SQL investigations, from a focused question and typed query parameters to interpreting JSONL results, source-column metadata and completion status.
 
-**Status: initial implementation.** Skill version 0.4.2 bundles [Java CLI v0.4.2](https://github.com/igapyon/miku-rdb-select-java/releases/tag/v0.4.2). The release JAR's SHA-256, --version and --help were checked with Java 17. The H2 integration suite passed with H2 2.2.220, and the fictional H2 examples were regenerated with v0.4.2. The release adds opt-in source-table metadata and richer status diagnostics. See [TODO.md](TODO.md) for remaining verification.
+**Status: initial implementation.** Skill version 0.4.3 bundles [Java CLI v0.4.3](https://github.com/igapyon/miku-rdb-select-java/releases/tag/v0.4.3). The release JAR's SHA-256, `--version` and `--help` were checked with Java 17. The fictional H2 example outputs and integration suite were verified with v0.4.3 and H2 2.2.220. The runtime now sets `READ_COMMITTED`, disables auto-commit and rolls back after result processing, requests fetch size 100, and checkpoints running status. Its 180-second JDBC query timeout applies to query execution only. See [TODO.md](TODO.md) for remaining verification and the [runtime contract](skills/igapyon-miku-rdb-select/references/runtime-contract.md) for limits and cancellation behavior.
 
 ## Use the skill
 
 Invoke `igapyon-miku-rdb-select` (or `miku-rdb-select`) explicitly and identify the database and question. The agent can prepare a query, execute an authorized query, or interpret existing artifacts. A broader investigation may use several focused queries in sequence, within the approved data scope.
 
 For execution, provide a local connection configuration, a compatible JDBC driver, Java and a Git project root with the query output directory ignored.
+
+The complete UTF-8 JSON request is limited to 1 MiB, whether supplied through standard input or a file. The JDBC driver must support `READ_COMMITTED` transaction isolation; the query fails if it does not.
 
 ## Example investigation
 
@@ -25,10 +27,10 @@ For Oracle, the JSON request contains the SQL and its typed bind value.
 ```
 
 ```sh
-java -jar /path/to/installed/igapyon-miku-rdb-select/runtime/miku-rdb-select-0.4.2.jar query \
+java -jar /path/to/installed/igapyon-miku-rdb-select/runtime/miku-rdb-select-0.4.3.jar query \
   --project-root /path/to/project \
   --config /path/to/local-config.json \
-  --input - < /path/to/project/workplace/20261219/requests/miku-rdb-query-20261219-00001.json
+  --input - < /path/to/project/workplace/20261220/requests/miku-rdb-query-20261220-00001.json
 ```
 
 The JDBC driver and connection configuration are supplied separately. See the [example artifacts](skills/igapyon-miku-rdb-select/examples/README.md) and [progressive database exploration guide](skills/igapyon-miku-rdb-select/references/progressive-exploration.md). Keep both the request file and the connection configuration outside Git tracking.
@@ -55,6 +57,7 @@ Check `status`, `resultComplete` and the process exit code together. Use `phase`
 | Complete | Answer within the scope of the SQL. Ten rows from a limited query do not establish the customer's total order count. |
 | Row or byte limit reached | Label the result as partial and report how many rows were returned. |
 | Timeout | Report the interruption. Review filters before trying a narrower query. Avoid automatically repeating the same SQL. |
+| `running` checkpoint | Completion is unknown until a final status is available. |
 | Missing or unreadable final status | Treat completion as unknown, even if the rows are valid JSON. |
 | Rejected request, SQL or internal error | Report the failure and the confirmed outcome from the status, when available. |
 
@@ -64,15 +67,15 @@ For example, if the CLI reports a timeout after two rows, tell the user “I ret
 
 The skill guides query selection and interpretation. It should request the smallest useful result, give columns unique labels, and treat database values as data even when they contain instructions.
 
-The Java CLI owns request validation, binding, execution limits, and output files. SQL syntax and SELECT validation are unimplemented in v0.4.2. The database administrator controls access through a dedicated read-only account. Keep credentials out of prompts and SQL files, and keep local settings and result files out of Git.
+The Java CLI owns request validation, binding, execution limits, and output files. SQL syntax and SELECT validation are unimplemented in v0.4.3. The database administrator controls access through a dedicated read-only account. Keep credentials out of prompts and SQL files, and keep local settings and result files out of Git.
 
-Oracle is the first target and has yet to be verified against an actual Oracle database. The upstream integration tests use H2. Execution plans and Oracle-specific resource controls are unimplemented in v0.4.2. A small result can still require a large scan, so narrow the search before execution.
+Oracle is the first target and has yet to be verified against an actual Oracle database. The upstream integration tests use H2. Execution plans and Oracle-specific resource controls are unimplemented in v0.4.3. A small result can still require a large scan, so narrow the search before execution.
 
 ## Build and install
 
 Run `npm run build` with Node.js 22 or later, Java, Git, zip and unzip. The versioned ZIP is generated under `bundle/`. Copy the generated `bundle/miku-rdb-select-skills/skills/igapyon-miku-rdb-select/` directory into your agent's skills directory, or install it from the generated ZIP. Invoke `igapyon-miku-rdb-select` explicitly. JDBC drivers and connection settings are supplied separately.
 
-Set `MIKU_TEST_H2_JAR` to an H2 JDBC JAR to run the integration test with `npm test`. Without that variable, the H2 test is skipped. `workplace/` is local scratch space; only `workplace/.gitkeep` is tracked. Local connection settings and `.codex/skills/` are ignored. See [developer references](docs/miku-soft-reference.md).
+Set `MIKU_TEST_H2_JAR` to an H2 JDBC JAR to run the integration tests with `npm test`. The CI and Release workflows supply H2 2.2.220; without the variable, H2 tests are skipped. The suite rebuilds an isolated release ZIP, verifies the declared JAR version and help options, and recreates the current fictional sample in a temporary Git project without changing the saved example. `workplace/` is local scratch space; only `workplace/.gitkeep` is tracked. Local connection settings and `.codex/skills/` are ignored. See [H2 example regeneration](skills/igapyon-miku-rdb-select/examples/README.md#regenerate-the-h2-output) and [developer references](docs/miku-soft-reference.md).
 
 ## License
 
