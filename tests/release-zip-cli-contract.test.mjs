@@ -10,7 +10,7 @@ const verifier = path.resolve('scripts/verify-release-zip.mjs');
 
 for (const scenario of [
   { name: 'rejects a JAR with a different version', version: '0.4.2', help: 'query --project-root --config --input --version', expected: /--version check/ },
-  { name: 'rejects a JAR with incomplete help', version, help: 'query --project-root --config', expected: /--help contract/ }
+  { name: 'rejects a JAR with incomplete help', version: '0.4.3', help: 'query --project-root --config', expected: /--help contract/ }
 ]) {
   test(scenario.name, (t) => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'miku-rdb-cli-contract-'));

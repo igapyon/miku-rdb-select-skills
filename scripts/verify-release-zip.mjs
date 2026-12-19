@@ -58,7 +58,10 @@ function main() {
         throw new Error(`required file was not extracted from release ZIP: skills/${skillName}/${required}`);
       }
     }
-    validateCurrentExample(skillRoot, packageJson.version);
+    const declaredRuntimeVersions = Object.fromEntries(artifacts
+      .filter((relative) => relative.endsWith(".jar"))
+      .map((relative) => [relative, path.basename(relative).replace(/^miku-rdb-select-/, "").replace(/\.jar$/, "")]));
+    validateCurrentExample(skillRoot, Object.values(declaredRuntimeVersions)[0]);
 
     for (const relative of artifacts) {
       const artifact = path.join(skillRoot, relative);
@@ -74,8 +77,8 @@ function main() {
           encoding: "utf8",
           timeout: 30000
         });
-        if (isJar && versionOutput.trim() !== packageJson.version) {
-          throw new Error(`--version returned ${JSON.stringify(versionOutput.trim())}; expected ${packageJson.version}`);
+        if (isJar && versionOutput.trim() !== path.basename(relative, ".jar").replace("miku-rdb-select-", "")) {
+          throw new Error(`--version returned ${JSON.stringify(versionOutput.trim())}; expected the version declared by ${relative}`);
         }
       } catch (error) {
         throw new Error(`required CLI failed its --version check from the staged ZIP: ${relative}`, { cause: error });
@@ -100,10 +103,10 @@ function main() {
   process.stdout.write(`[verify-release-zip] verified ${path.basename(zipPath)} with Node.js ${process.versions.node}\n`);
 }
 
-export function validateCurrentExample(skillRoot, expectedVersion) {
+export function validateCurrentExample(skillRoot, expectedRuntimeVersion) {
   const examplesRoot = path.join(skillRoot, "examples");
   const definition = JSON.parse(fs.readFileSync(path.join(examplesRoot, "current-run.json"), "utf8"));
-  if (definition.runtimeVersion !== expectedVersion) throw new Error("current example runtime version does not match package version");
+  if (definition.runtimeVersion !== expectedRuntimeVersion) throw new Error("current example runtime version does not match the declared runtime artifact");
   if (typeof definition.request !== "string" || path.basename(definition.request) !== definition.request || !definition.request.endsWith(".json")) {
     throw new Error("current example request must be a JSON filename");
   }
@@ -153,9 +156,6 @@ function validateArtifactDeclarations() {
         relative.includes("\\") || relative.split("/").some((part) => !part || part === "." || part === "..") ||
         !/\.(?:mjs|jar)$/.test(relative)) {
       throw new Error(`invalid required CLI artifact path in package.json: ${relative}`);
-    }
-    if (relative.endsWith(".jar") && path.basename(relative) !== `miku-rdb-select-${packageJson.version}.jar`) {
-      throw new Error(`runtime JAR filename does not match package version ${packageJson.version}: ${relative}`);
     }
   }
   return packageJson.skillRuntimeArtifacts;

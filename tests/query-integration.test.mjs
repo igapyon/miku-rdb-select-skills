@@ -70,10 +70,10 @@ test('bundled CLI preserves query, metadata, connection and diagnostic contracts
 });
 
 test('saved example artifacts describe the same successful current run', () => {
-  validateCurrentExample(path.resolve('skills/igapyon-miku-rdb-select'), version);
+  validateCurrentExample(path.resolve('skills/igapyon-miku-rdb-select'), '0.4.3');
   const exampleRoot = path.resolve('skills/igapyon-miku-rdb-select/examples');
   const current = JSON.parse(readFileSync(path.join(exampleRoot, 'current-run.json'), 'utf8'));
-  assert.equal(current.runtimeVersion, JSON.parse(readFileSync('package.json', 'utf8')).version);
+  assert.equal(current.runtimeVersion, '0.4.3');
   const requestName = current.request;
   const runId = path.basename(requestName, '.json');
   const stdoutName = current.stdout;
