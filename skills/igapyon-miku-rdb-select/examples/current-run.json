@@ -1,5 +1,5 @@
 {
-  "runtimeVersion": "0.4.5",
+  "runtimeVersion": "0.4.6",
   "request": "miku-rdb-query-20261220-00001.json",
   "stdout": "output/stdout-20261220.json"
 }

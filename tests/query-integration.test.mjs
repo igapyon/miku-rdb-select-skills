@@ -38,7 +38,7 @@ test('bundled CLI preserves query, metadata, connection and diagnostic contracts
     assert.equal(metadata.schemaVersion, 2);
     assert.equal(status.resultComplete, true);
     assert.ok(paths.connection);
-    assert.deepEqual(JSON.parse(readFileSync(paths.connection, 'utf8')), { id: 'test', displayName: 'Test DB', description: 'Fictional test database' });
+    assert.deepEqual(JSON.parse(readFileSync(paths.connection, 'utf8')), { id: 'test', displayName: 'Test DB', description: 'Fictional test database', queryTimeoutSeconds: 180, oracleReadTimeoutSeconds: null, processTimeoutSeconds: 550 });
     if (includeDatabaseMetadata) {
       assert.ok(paths.databaseMetadata);
       const databaseMetadata = JSON.parse(readFileSync(paths.databaseMetadata, 'utf8'));
@@ -70,10 +70,10 @@ test('bundled CLI preserves query, metadata, connection and diagnostic contracts
 });
 
 test('saved example artifacts describe the same successful current run', () => {
-  validateCurrentExample(path.resolve('skills/igapyon-miku-rdb-select'), '0.4.5');
+  validateCurrentExample(path.resolve('skills/igapyon-miku-rdb-select'), '0.4.6');
   const exampleRoot = path.resolve('skills/igapyon-miku-rdb-select/examples');
   const current = JSON.parse(readFileSync(path.join(exampleRoot, 'current-run.json'), 'utf8'));
-  assert.equal(current.runtimeVersion, '0.4.5');
+  assert.equal(current.runtimeVersion, '0.4.6');
   const requestName = current.request;
   const runId = path.basename(requestName, '.json');
   const stdoutName = current.stdout;
@@ -98,7 +98,7 @@ test('saved example artifacts describe the same successful current run', () => {
   assert.deepEqual(parsedRows, [{ orderId: 101, status: "OPEN" }, { orderId: 102, status: "SHIPPED" }]);
   assert.deepEqual(Object.keys(stdout).sort(), ["connection", "databaseMetadata", "input", "metadata", "rows", "status"]);
   const connection = JSON.parse(readFileSync(path.join(outputRoot, path.basename(stdout.connection)), "utf8"));
-  assert.deepEqual(connection, { id: "h2-example", displayName: "Local H2 example", description: "Fictional orders used by the skill example." });
+  assert.deepEqual(connection, { id: "h2-example", displayName: "Local H2 example", description: "Fictional orders used by the skill example.", queryTimeoutSeconds: 180, oracleReadTimeoutSeconds: null, processTimeoutSeconds: 550 });
   assert.equal(resultMetadata.schemaVersion, 2);
   assert.equal(databaseMetadata.schemaVersion, 1);
   assert.deepEqual(databaseMetadata.columns.map(column => column.resultColumnIndex), resultMetadata.columns.map(column => column.index));
