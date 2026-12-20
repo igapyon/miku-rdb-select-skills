@@ -2,6 +2,7 @@
   "schemaVersion" : 1,
   "queryId" : "miku-rdb-query-20261220-00001",
   "phase" : "complete",
+  "subStatus" : "finished",
   "status" : "success",
   "resultComplete" : true,
   "rowsEmitted" : 2,

@@ -1,6 +1,6 @@
 # Query workflow
 
-Use an independently supplied JDBC driver and a local JSON configuration file. The upstream v0.4.3 configuration requires `url`, `driverClass` and `driverJar`, and permits `id`, `displayName`, `description`, `user`, and `passwordEnv`. The first three are optional metadata; if supplied, only those fields are copied into the per-query `-connection.json` file and its path is returned as `connection`. The file does not contain the URL, username or credentials. `passwordEnv` names an environment variable, not a password. Protect the configuration, environment, metadata and results. Relative config and driver paths resolve from the process current directory.
+Use an independently supplied JDBC driver and a local JSON configuration file. The upstream v0.4.5 configuration requires `url`, `driverClass` and `driverJar`, and permits `id`, `displayName`, `description`, `user`, and `passwordEnv`. The first three are optional metadata; if supplied, only those fields are copied into the per-query `-connection.json` file and its path is returned as `connection`. The file does not contain the URL, username or credentials. `passwordEnv` names an environment variable, not a password. Protect the configuration, environment, metadata and results. Relative config and driver paths resolve from the process current directory.
 
 The CLI uses a forward-only, read-only result set, sets transaction isolation to `READ_COMMITTED`, disables auto-commit, and rolls back after result processing, including successful queries. It requests fetch size 100 as a driver hint. The 180-second JDBC query timeout applies to query execution; it does not bound connection, metadata lookup, cancellation, rollback or resource closing. At a row or JSONL byte limit the CLI requests statement cancellation and closes the result set, but cancellation is best-effort and does not prove server-side work stopped. These controls do not replace a read-only database account or careful SQL selection.
 
@@ -20,7 +20,7 @@ Choose the smallest meaningful query using available schema information. The CLI
 4. Prepare a request using the current sample named by [current-run.json](../examples/current-run.json). Prefer stdin so the CLI allocates the canonical input name. If a handoff file is needed, use the illustrated naming convention in a separate ignored staging directory such as `workplace/YYYYMMDD/requests/`. The example date and sequence are illustrative; the CLI allocates the actual run identifier under `miku-rdb-query/`. The exact command shape is:
 
 ```sh
-java -jar /path/to/installed/igapyon-miku-rdb-select/runtime/miku-rdb-select-0.4.3.jar query \
+java -jar /path/to/installed/igapyon-miku-rdb-select/runtime/miku-rdb-select-0.4.5.jar query \
   --project-root /path/to/project \
   --config /path/to/project/miku-rdb-select-config-example.json \
   --input /path/to/project/workplace/YYYYMMDD/requests/miku-rdb-query-YYYYMMDD-NNNNN.json
