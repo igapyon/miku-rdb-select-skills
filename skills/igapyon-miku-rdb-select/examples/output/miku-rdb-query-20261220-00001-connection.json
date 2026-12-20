@@ -1,5 +1,8 @@
 {
   "id" : "h2-example",
   "displayName" : "Local H2 example",
-  "description" : "Fictional orders used by the skill example."
+  "description" : "Fictional orders used by the skill example.",
+  "queryTimeoutSeconds" : 180,
+  "oracleReadTimeoutSeconds" : null,
+  "processTimeoutSeconds" : 550
 }

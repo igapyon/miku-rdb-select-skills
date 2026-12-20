@@ -6,5 +6,6 @@
   "passwordEnv": "MIKU_RDB_PASSWORD",
   "id": "oracle-example",
   "displayName": "Oracle example",
-  "description": "Template connection; replace the URL and driver path before use."
+  "description": "Template connection; replace the URL and driver path before use.",
+  "queryTimeoutSeconds": 180
 }

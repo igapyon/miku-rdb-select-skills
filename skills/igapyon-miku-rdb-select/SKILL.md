@@ -21,7 +21,7 @@ Prepare one SELECT with only needed columns, unique labels, selective predicates
 
 Use the versioned Java runtime described in [runtime contract](references/runtime-contract.md). Check that the runtime and Java are available. If either is unavailable, explain the missing capability and offer a draft request or interpret supplied artifacts. Do not bypass the CLI with another database client.
 
-Resolve the work project's root, confirm the generated area is Git-ignored and untracked, and pass the root explicitly. Run only a query authorized by the user. Capture the returned paths and exit code for this invocation; never guess the next sequence or use the newest file by sorting. Avoid automatic retries after a timeout.
+Resolve the work project's root, confirm the generated area is Git-ignored and untracked, and pass the root explicitly. Run only a query authorized by the user. Capture the returned paths and exit code for this invocation; never guess the next sequence or use the newest file by sorting. Avoid automatic retries after a timeout or watchdog halt (exit code 7). For exit 7, report that completion and cleanup are unknown and database-side work may continue.
 
 ## Interpret the outcome
 

@@ -27,4 +27,4 @@ A limited catalog query may omit objects or columns. Use the returned names and 
 3. If necessary, refine the predicate, date range or projection. Use only relevant filters and join keys established by the schema. A small sample does not establish population-wide patterns, missing values or totals.
 4. Run a targeted aggregate or join only when the question requires it and the likely DB work is acceptable. A one-row aggregate may still scan many rows. Avoid repeated broad queries or automatic retries after timeouts.
 
-Use the [example request and output](../examples/README.md) as an illustration of a bounded query. Oracle catalog examples are guidance for v0.4.5; actual Oracle connectivity and syntax compatibility remain unverified by this skill's tests.
+Use the [example request and output](../examples/README.md) as an illustration of a bounded query. Oracle catalog examples are guidance for v0.4.6; actual Oracle connectivity and syntax compatibility remain unverified by this skill's tests.

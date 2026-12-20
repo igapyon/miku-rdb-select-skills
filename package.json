@@ -1,12 +1,12 @@
 {
   "name": "miku-rdb-select-skills",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22"
   },
-  "skillRuntimeArtifacts": ["runtime/miku-rdb-select-0.4.5.jar"],
+  "skillRuntimeArtifacts": ["runtime/miku-rdb-select-0.4.6.jar"],
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "build": "npm test && npm run build:bundle:zip",

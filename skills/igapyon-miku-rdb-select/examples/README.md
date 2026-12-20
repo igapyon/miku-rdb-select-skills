@@ -1,13 +1,13 @@
 # Example artifacts
 
-All connections and rows here are fictional. Both connection files are templates; the H2 file illustrates the local test configuration and optional metadata. Replace placeholder paths and connection details in a separate Git-ignored local configuration before use. The H2 database must already contain the example orders table. Optional id, displayName and description values are copied to a per-query -connection.json file; JDBC URLs, usernames and credentials are not.
+All connections and rows here are fictional. Both connection files are templates; the H2 file illustrates the local test configuration and optional metadata. Replace placeholder paths and connection details in a separate Git-ignored local configuration before use. The H2 database must already contain the example orders table. The optional `queryTimeoutSeconds` setting is shown as 180 seconds; omitting it also defaults to 180 seconds. Optional id, displayName and description values and effective timeout values are copied to a per-query -connection.json file; JDBC URLs, usernames and credentials are not.
 
 - [Oracle connection](miku-rdb-select-config-oracle-example.json)
 - [H2 connection](miku-rdb-select-config-h2-example.json)
 - [H2 schema and fictional data](h2-orders.sql) creates the orders used by the current example.
 - [Current sample definition](current-run.json) is the single source for runtime version, request path and stdout path. It selects the current run; run ID and artifact paths are derived from stdout by the consistency checks.
 - The current request selects two columns for customer 42, ordered by ID, with a SQL limit of ten rows. It opts in to source-column metadata for this example.
-- Current stdout shows all paths returned by the same CLI invocation, including database and connection metadata, with the project root replaced by a placeholder. The connection snapshot contains only optional display metadata; database metadata shows physical source columns.
+- Current stdout shows all paths returned by the same CLI invocation, including database and connection metadata, with the project root replaced by a placeholder. The connection snapshot contains optional display metadata and effective timeout values; database metadata shows physical source columns.
 - The run named by `current-run.json` uses H2 2.2.220 and three fictional orders; the query matches two orders. The `20261219` files remain as a v0.4.2 regression reference. Result metadata reflects H2; Oracle may report different JDBC types.
 
 The current input, saved request, status, rows, result metadata, database metadata, connection snapshot and stdout share the run ID derived from the input path in `current-run.json`. Paths use `/path/to/project` in place of the temporary project root. The request's database metadata option is enabled because this example illustrates physical source columns. Ordinary result queries should leave it unset unless that mapping is useful.
